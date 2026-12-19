@@ -21,6 +21,8 @@ show_help() {
 	echo "usage: $(basename "$0") [flags] [reference...]"
 	echo
 	echo "  -l      list books"
+	echo "  -d [YYYY-MM-DD | day]"
+	echo "          daily Bible + Catechism reading plan (default: today)"
 	echo "  -W      no line wrap"
 	echo "  -h      show help"
 	echo
@@ -60,6 +62,50 @@ while [ $# -gt 0 ]; do
 	elif [ "$1" = "-l" ]; then
 		# List all book names with their abbreviations
 		get_data rsv.tsv | awk -v cmd=list "$(get_data rsv.awk)"
+		exit
+	elif [ "$1" = "-d" ]; then
+		shift
+		day=""
+		if [ $# -gt 0 ] && [ "${1#-}" = "$1" ]; then
+			case "$1" in
+				[0-9]|[0-9][0-9]|[0-9][0-9][0-9])
+					day=$(( $1 + 0 )) ;;
+				*)
+					day=$(date -d "$1" +%j 2>/dev/null) || {
+						echo "Invalid date or day: $1" >&2
+						exit 2
+					}
+					day=$(( $day + 0 )) ;;
+			esac
+			shift
+		else
+			day=$(date +%j)
+			day=$(( day + 0 ))
+		fi
+		if [ "$day" -lt 1 ] || [ "$day" -gt 366 ]; then
+			echo "Day must be between 1 and 365: $day" >&2
+			exit 2
+		fi
+		if [ "$day" -gt 365 ]; then
+			day=365
+		fi
+		plan=$(get_data plan.tsv | awk -F '\t' -v day="$day" '$1 == day { print $2 "\t" $3; exit }')
+		if [ -z "$plan" ]; then
+			echo "No reading plan entry for day $day" >&2
+			exit 1
+		fi
+		refs=$(printf '%s\n' "$plan" | cut -f1)
+		ccc_range=$(printf '%s\n' "$plan" | cut -f2)
+		{
+			printf 'Day %s of 365\n\n' "$day"
+			printf 'Bible: %s\n\n' "$refs"
+			printf '%s\n' "$refs" | tr ';' '\n' | while IFS= read -r ref; do
+				[ -n "$ref" ] || continue
+				get_data rsv.tsv | awk -v cmd=ref -v ref="$ref" "$(get_data rsv.awk)"
+			done
+			printf '\nCatechism: CCC %s\n\n' "$ccc_range"
+			get_data rsv.tsv | awk -v cmd=ref -v ref="CCC:$ccc_range" "$(get_data rsv.awk)"
+		} | ${PAGER}
 		exit
 	elif [ "$1" = "-W" ]; then
 		export RSV_NOLINEWRAP=1

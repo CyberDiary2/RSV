@@ -9,6 +9,8 @@ Basically a clone of KJV bible on your terminal made by LukeSmith.xyz but using 
     usage: ./rsv [flags] [reference...]
 
       -l      list books
+      -d [YYYY-MM-DD | day]
+              Daily Bible + Catechism reading plan (default: today)
       -W      no line wrap
       -h      show help
 
@@ -98,7 +100,29 @@ Read paragraph 2865:
 
     ./rsv CCC:2865
 
+## Daily reading plan
 
+The daily reading plan goes through the whole Bible in whole chapters,
+balanced by verse count across 365 days, together with the Catechism of
+the Catholic Church (CCC 1-2865). Show today's reading:
+
+    ./rsv -d
+
+Show a numbered day (1-365):
+
+    ./rsv -d 1
+
+Show the reading for a specific date:
+
+    ./rsv -d 2026-12-19
+
+Each day prints the Bible references followed by the Catechism paragraphs
+for that day. In leap years day 366 uses day 365's reading.
+
+The plan is stored in `plan.tsv` (included in the built `rsv` archive).
+To regenerate it from `rsv.tsv`:
+
+    python3 make-plan.py rsv.tsv > plan.tsv
 
 ## Installation
 

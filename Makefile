@@ -1,11 +1,11 @@
 
 PREFIX = /usr/local
 
-rsv: rsv.sh rsv.awk rsv.tsv
+rsv: rsv.sh rsv.awk rsv.tsv plan.tsv
 	cat rsv.sh > $@
 	echo 'exit 0' >> $@
 	echo "#EOF" >> $@
-	tar cz rsv.awk rsv.tsv >> $@
+	tar cz rsv.awk rsv.tsv plan.tsv >> $@
 	chmod +x $@
 
 test: rsv.sh
