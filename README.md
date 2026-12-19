@@ -75,6 +75,31 @@ Interactive mode (just run without arguments):
 ./rsv
 ```
 
+## Catechism of the Catholic Church
+
+The Catechism of the Catholic Church is available
+alongside the Revised Standard Version.
+
+Examples:
+
+Read the entire Catechism:
+
+    ./rsv CCC
+
+Read paragraph 1:
+
+    ./rsv CCC:1
+
+Read paragraph 100:
+
+    ./rsv CCC:100
+
+Read paragraph 2865:
+
+    ./rsv CCC:2865
+
+
+
 ## Installation
 
 Install `rsv` by running:
