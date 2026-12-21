@@ -3,6 +3,7 @@
 # License: Public domain
 
 SELF="$0"
+PROGRESS_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/rsv/progress"
 
 get_data() {
 	sed '1,/^#EOF$/d' < "$SELF" | tar xz -O "$1"
@@ -23,6 +24,14 @@ show_help() {
 	echo "  -l      list books"
 	echo "  -d [YYYY-MM-DD | day]"
 	echo "          daily Bible + Catechism reading plan (default: today)"
+	echo "  --all"
+	echo "          read the entire Bible in one tracked scrolling session"
+	echo "  --continue"
+	echo "          continue from the chapter visible when you last quit"
+	echo "  --progress"
+	echo "          show your saved reading position"
+	echo "  --reset-progress"
+	echo "          clear your saved reading position"
 	echo "  -W      no line wrap"
 	echo "  -h      show help"
 	echo
@@ -49,6 +58,53 @@ show_help() {
 	exit 2
 }
 
+run_reader() {
+	reader_text=$1
+	reader_tmp=$(mktemp) || return 1
+	books_tmp=$(mktemp) || {
+		rm -f "$reader_tmp"
+		return 1
+	}
+	get_data rsv-reader.py > "$reader_tmp"
+	get_data rsv.tsv | awk -F '\t' '!seen[$1]++ && tolower($1) != "ccc" && tolower($2) != "ccc" { print $1 }' > "$books_tmp"
+	if command -v python3 >/dev/null 2>&1; then
+		python3 "$reader_tmp" "$reader_text" "$books_tmp" "$PROGRESS_FILE"
+	else
+		echo "python3 is required for tracked reading; falling back to the configured pager." >&2
+		${PAGER} < "$reader_text"
+	fi
+	reader_status=$?
+	rm -f "$reader_tmp" "$books_tmp"
+	return "$reader_status"
+}
+
+read_reference() {
+	read_ref=$1
+	read_tmp=$(mktemp) || {
+		echo "Unable to create a temporary file." >&2
+		return 1
+	}
+
+	get_data rsv.tsv | awk -v cmd=ref -v ref="$read_ref" "$(get_data rsv.awk)" > "$read_tmp"
+
+	if [ ! -s "$read_tmp" ] || grep -q '^Unknown reference:' "$read_tmp"; then
+		cat "$read_tmp" | ${PAGER}
+		rm -f "$read_tmp"
+		return 1
+	fi
+
+	case "$read_ref" in
+		*/*|CCC*|ccc*)
+			${PAGER} < "$read_tmp"
+			;;
+		*)
+			run_reader "$read_tmp"
+			;;
+	esac
+
+	rm -f "$read_tmp"
+}
+
 while [ $# -gt 0 ]; do
 	isFlag=0
 	firstChar="${1%"${1#?}"}"
@@ -59,6 +115,41 @@ while [ $# -gt 0 ]; do
 	if [ "$1" = "--" ]; then
 		shift
 		break
+	elif [ "$1" = "--all" ]; then
+		all_tmp=$(mktemp) || exit 1
+		get_data rsv.tsv | awk -v cmd=all "$(get_data rsv.awk)" > "$all_tmp"
+		run_reader "$all_tmp"
+		all_status=$?
+		rm -f "$all_tmp"
+		exit "$all_status"
+	elif [ "$1" = "--continue" ]; then
+		if [ $# -ne 1 ]; then
+			echo "--continue cannot be combined with another reference or flag." >&2
+			exit 2
+		fi
+		if [ ! -s "$PROGRESS_FILE" ]; then
+			echo "No saved reading progress. Read a chapter first, such as: rsv John:1" >&2
+			exit 1
+		fi
+		saved_book=$(cut -f1 "$PROGRESS_FILE")
+		saved_chapter=$(cut -f2 "$PROGRESS_FILE")
+		continue_from=1
+		shift
+		break
+	elif [ "$1" = "--progress" ]; then
+		if [ ! -s "$PROGRESS_FILE" ]; then
+			echo "No saved reading progress yet."
+			exit 0
+		fi
+		saved_book=$(cut -f1 "$PROGRESS_FILE")
+		saved_chapter=$(cut -f2 "$PROGRESS_FILE")
+		echo "Last read chapter: $saved_book $saved_chapter"
+		echo "Continue with: $saved_book:$saved_chapter"
+		exit 0
+	elif [ "$1" = "--reset-progress" ]; then
+		rm -f "$PROGRESS_FILE"
+		echo "Saved reading progress cleared."
+		exit 0
 	elif [ "$1" = "-l" ]; then
 		# List all book names with their abbreviations
 		get_data rsv.tsv | awk -v cmd=list "$(get_data rsv.awk)"
@@ -122,6 +213,17 @@ if [ $? -eq 0 ]; then
 	export RSV_MAX_WIDTH="$cols"
 fi
 
+if [ "${continue_from:-}" = "1" ]; then
+	saved_book=$(cut -f1 "$PROGRESS_FILE")
+	saved_chapter=$(cut -f2 "$PROGRESS_FILE")
+	continue_tmp=$(mktemp) || exit 1
+	get_data rsv.tsv | awk -v cmd=from -v start_book="$saved_book" -v start_chapter="$saved_chapter" "$(get_data rsv.awk)" > "$continue_tmp"
+	run_reader "$continue_tmp"
+	continue_status=$?
+	rm -f "$continue_tmp"
+	exit "$continue_status"
+fi
+
 if [ $# -eq 0 ]; then
 	if [ ! -t 0 ]; then
 		show_help
@@ -133,9 +235,9 @@ if [ $# -eq 0 ]; then
 		if ! read -r ref; then
 			break
 		fi
-		get_data rsv.tsv | awk -v cmd=ref -v ref="$ref" "$(get_data rsv.awk)" | ${PAGER}
+		read_reference "$ref"
 	done
 	exit 0
 fi
 
-get_data rsv.tsv | awk -v cmd=ref -v ref="$*" "$(get_data rsv.awk)" | ${PAGER}
+read_reference "$*"

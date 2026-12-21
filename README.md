@@ -11,6 +11,14 @@ Basically a clone of KJV bible on your terminal made by LukeSmith.xyz but using 
       -l      list books
       -d [YYYY-MM-DD | day]
               Daily Bible + Catechism reading plan (default: today)
+      --all
+              read the entire Bible in one tracked scrolling session
+      --continue
+              continue from the chapter visible when you last quit
+      --progress
+              show your saved reading position
+      --reset-progress
+              clear your saved reading position
       -W      no line wrap
       -h      show help
 
@@ -34,6 +42,48 @@ Basically a clone of KJV bible on your terminal made by LukeSmith.xyz but using 
               All verses in a book that match a pattern
           <Book>:<Chapter>/<Search>
               All verses in a chapter of a book that match a pattern
+
+## Reading progress
+
+RSV includes a built-in scrolling reader for Bible reading sessions. It tracks
+the first Bible chapter visible in the reading window and saves that chapter
+when you quit with `q`. This means you can begin at Genesis, scroll through
+the Bible into John (or any later book), quit, and continue from the chapter
+where you stopped.
+
+Start a continuous reading session from Genesis through Revelation:
+
+```bash
+./rsv --all
+```
+
+Continue from the saved chapter:
+
+```bash
+./rsv --continue
+```
+
+Show or clear your saved position:
+
+```bash
+./rsv --progress
+./rsv --reset-progress
+```
+
+The tracked reader supports the arrow keys (or `j`/`k`), Page Up/Page Down,
+Space, `b`, `g` (beginning), `G` (end), and `q` (quit). Progress is saved
+locally in:
+
+    ~/.local/share/rsv/progress
+
+If `XDG_DATA_HOME` is set, RSV uses `$XDG_DATA_HOME/rsv/progress` instead.
+The progress file is separate from the installed program and remains available
+after rebuilding or updating RSV.
+
+Individual Bible book and chapter references also use the tracked reader.
+Searches and Catechism lookups continue to use your configured pager and do
+not change Bible reading progress. `./rsv Genesis` still displays Genesis
+only; use `./rsv --all` for one continuous Bible reading session.
 
 ## Examples
 
@@ -130,12 +180,13 @@ Install `rsv` by running:
 
 ```
 git clone https://github.com/CyberDiary2/RSV.git
-cd rsv
+cd RSV
 make
 sudo make install
 ```
 
 Or to build without installing:
+
 ```
 make
 ./rsv Genesis:1:1
@@ -148,6 +199,7 @@ Dependencies for building:
 - awk (any POSIX-compliant version)
 - tar with gzip support
 - make
+- Python 3 (required for the tracked scrolling reader)
 
 ## Uninstallation
 

@@ -1,15 +1,16 @@
 
 PREFIX = /usr/local
 
-rsv: rsv.sh rsv.awk rsv.tsv plan.tsv
+rsv: rsv.sh rsv.awk rsv-reader.py rsv.tsv plan.tsv
 	cat rsv.sh > $@
 	echo 'exit 0' >> $@
 	echo "#EOF" >> $@
-	tar cz rsv.awk rsv.tsv plan.tsv >> $@
+	tar cz rsv.awk rsv-reader.py rsv.tsv plan.tsv >> $@
 	chmod +x $@
 
-test: rsv.sh
+test: rsv.sh rsv-reader.py
 	shellcheck -s sh rsv.sh
+	python3 -m py_compile rsv-reader.py
 
 clean:
 	rm -f rsv

@@ -188,6 +188,24 @@ function processline() {
 	outputted_records++
 }
 
+cmd == "all" && cleanbook($1) != "ccc" && cleanbook($2) != "ccc" {
+	processline()
+}
+
+cmd == "from" && !started && cleanbook($1) == cleanbook(start_book) && $4 + 0 == start_chapter + 0 {
+	started = 1
+	processline()
+	next
+}
+
+cmd == "from" && started && (cleanbook($1) == "ccc" || cleanbook($2) == "ccc") {
+	exit
+}
+
+cmd == "from" && started {
+	processline()
+}
+
 cmd == "ref" && mode == "exact" && bookmatches($1, $2, p["book"]) && (p["chapter"] == "" || $4 == p["chapter"]) && (p["verse"] == "" || $5 == p["verse"]) {
 	processline()
 }
