@@ -12,7 +12,7 @@ Basically a clone of KJV bible on your terminal made by LukeSmith.xyz but using 
       -d [YYYY-MM-DD | day]
               Daily Bible + Catechism reading plan (default: today)
       --continue
-              reopen the last chapter you read
+              open the Bible from your last saved chapter to Revelation
       --progress
               show your saved reading position
       --reset-progress
@@ -43,7 +43,7 @@ Basically a clone of KJV bible on your terminal made by LukeSmith.xyz but using 
 
 ## Reading progress
 
-RSV remembers the last complete Bible chapter you read. When you display a whole chapter, the program saves that chapter as your most recent reading position. `--continue` reopens that exact chapter; it does not advance to the following chapter. Progress is stored per Linux user in:
+RSV remembers the last complete Bible chapter you read. When you display a whole chapter, the program saves that chapter as your most recent reading position. `--continue` opens the Bible starting at that exact chapter and continues through the rest of the Bible to Revelation. The text opens in your normal pager, so you can scroll down through the remaining books as usual. It does not advance to the following chapter. Progress is stored per Linux user in:
 
     ~/.local/share/rsv/progress
 
@@ -75,7 +75,7 @@ For example, reading a whole chapter saves the position:
 ./rsv John:3
 ```
 
-Then `./rsv --continue` opens John chapter 3 again, so you can resume where you left off.
+Then `./rsv --continue` opens John chapter 3 and all subsequent chapters through Revelation in the pager, so you can continue scrolling from that point.
 
 Only a whole-chapter reference (such as `John:3`) updates reading progress.
 Verse lookups, ranges, searches, Catechism lookups, and the daily reading
