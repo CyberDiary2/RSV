@@ -11,8 +11,10 @@ Basically a clone of KJV bible on your terminal made by LukeSmith.xyz but using 
       -l      list books
       -d [YYYY-MM-DD | day]
               Daily Bible + Catechism reading plan (default: today)
+      --all
+              read the entire Bible in one tracked scrolling session
       --continue
-              open the Bible from your last saved chapter to Revelation
+              continue from the chapter visible when you last quit
       --progress
               show your saved reading position
       --reset-progress
@@ -43,47 +45,45 @@ Basically a clone of KJV bible on your terminal made by LukeSmith.xyz but using 
 
 ## Reading progress
 
-RSV remembers the last complete Bible chapter you read. When you display a whole chapter, the program saves that chapter as your most recent reading position. `--continue` opens the Bible starting at that exact chapter and continues through the rest of the Bible to Revelation. The text opens in your normal pager, so you can scroll down through the remaining books as usual. It does not advance to the following chapter. Progress is stored per Linux user in:
+RSV includes a built-in scrolling reader for Bible reading sessions. It tracks
+the first Bible chapter visible in the reading window and saves that chapter
+when you quit with `q`. This means you can begin at Genesis, scroll through
+the Bible into John (or any later book), quit, and continue from the chapter
+where you stopped.
 
-    ~/.local/share/rsv/progress
+Start a continuous reading session from Genesis through Revelation:
 
-If the `XDG_DATA_HOME` environment variable is set, RSV uses
-`$XDG_DATA_HOME/rsv/progress` instead. The progress file is separate from
-the installed program, so it remains available after rebuilding or updating RSV.
+```bash
+./rsv --all
+```
 
-Reopen the last chapter you read:
+Continue from the saved chapter:
 
 ```bash
 ./rsv --continue
 ```
 
-Show the saved position:
+Show or clear your saved position:
 
 ```bash
 ./rsv --progress
-```
-
-Clear the saved position:
-
-```bash
 ./rsv --reset-progress
 ```
 
-For example, reading a whole chapter saves the position:
+The tracked reader supports the arrow keys (or `j`/`k`), Page Up/Page Down,
+Space, `b`, `g` (beginning), `G` (end), and `q` (quit). Progress is saved
+locally in:
 
-```bash
-./rsv John:3
-```
+    ~/.local/share/rsv/progress
 
-Then `./rsv --continue` opens John chapter 3 and all subsequent chapters through Revelation in the pager, so you can continue scrolling from that point.
+If `XDG_DATA_HOME` is set, RSV uses `$XDG_DATA_HOME/rsv/progress` instead.
+The progress file is separate from the installed program and remains available
+after rebuilding or updating RSV.
 
-Only a whole-chapter reference (such as `John:3`) updates reading progress.
-Verse lookups, ranges, searches, Catechism lookups, and the daily reading
-plan do not change the saved position. This keeps quick reference lookups
-from unexpectedly moving your place in a reading sequence.
-
-Progress is updated after the chapter has been displayed. It is not a
-synchronization service; each Linux user account has its own local progress.
+Individual Bible book and chapter references also use the tracked reader.
+Searches and Catechism lookups continue to use your configured pager and do
+not change Bible reading progress. `./rsv Genesis` still displays Genesis
+only; use `./rsv --all` for one continuous Bible reading session.
 
 ## Examples
 
@@ -199,6 +199,7 @@ Dependencies for building:
 - awk (any POSIX-compliant version)
 - tar with gzip support
 - make
+- Python 3 (required for the tracked scrolling reader)
 
 ## Uninstallation
 
