@@ -24,8 +24,10 @@ show_help() {
 	echo "  -l      list books"
 	echo "  -d [YYYY-MM-DD | day]"
 	echo "          daily Bible + Catechism reading plan (default: today)"
+	echo "  --all"
+	echo "          read the entire Bible in one tracked scrolling session"
 	echo "  --continue"
-	echo "          reopen the last chapter you read"
+	echo "          continue from the chapter visible when you last quit"
 	echo "  --progress"
 	echo "          show your saved reading position"
 	echo "  --reset-progress"
@@ -60,9 +62,29 @@ save_progress() {
 	progress_value=$1
 	progress_dir=$(dirname "$PROGRESS_FILE")
 	mkdir -p "$progress_dir" || return 1
-	progress_tmp="$PROGRESS_FILE.tmp.$$"
+	progress_tmp="$PROGRESS_FILE.tmp.$"
 	printf '%s\n' "$progress_value" > "$progress_tmp" || return 1
 	mv "$progress_tmp" "$PROGRESS_FILE"
+}
+
+run_reader() {
+	reader_text=$1
+	reader_tmp=$(mktemp) || return 1
+	books_tmp=$(mktemp) || {
+		rm -f "$reader_tmp"
+		return 1
+	}
+	get_data rsv-reader.py > "$reader_tmp"
+	get_data rsv.tsv | awk -F '\t' '!seen[$1]++ && tolower($1) != "ccc" && tolower($2) != "ccc" { print $1 }' > "$books_tmp"
+	if command -v python3 >/dev/null 2>&1; then
+		python3 "$reader_tmp" "$reader_text" "$books_tmp" "$PROGRESS_FILE"
+	else
+		echo "python3 is required for tracked reading; falling back to the configured pager." >&2
+		${PAGER} < "$reader_text"
+	fi
+	reader_status=$?
+	rm -f "$reader_tmp" "$books_tmp"
+	return "$reader_status"
 }
 
 resolve_chapter_ref() {
@@ -139,7 +161,7 @@ read_reference() {
 		return 1
 	fi
 
-	cat "$read_tmp" | ${PAGER}
+	run_reader "$read_tmp"
 
 	chapter_info=$(resolve_chapter_ref "$read_ref")
 	if [ -n "$chapter_info" ]; then
@@ -159,6 +181,13 @@ while [ $# -gt 0 ]; do
 	if [ "$1" = "--" ]; then
 		shift
 		break
+	elif [ "$1" = "--all" ]; then
+		all_tmp=$(mktemp) || exit 1
+		get_data rsv.tsv | awk -v cmd=all "$(get_data rsv.awk)" > "$all_tmp"
+		run_reader "$all_tmp"
+		all_status=$?
+		rm -f "$all_tmp"
+		exit "$all_status"
 	elif [ "$1" = "--continue" ]; then
 		if [ $# -ne 1 ]; then
 			echo "--continue cannot be combined with another reference or flag." >&2
@@ -253,8 +282,12 @@ fi
 if [ "${continue_from:-}" = "1" ]; then
 	saved_book=$(cut -f1 "$PROGRESS_FILE")
 	saved_chapter=$(cut -f2 "$PROGRESS_FILE")
-	get_data rsv.tsv | awk -v cmd=from -v start_book="$saved_book" -v start_chapter="$saved_chapter" "$(get_data rsv.awk)" | ${PAGER}
-	exit 0
+	continue_tmp=$(mktemp) || exit 1
+	get_data rsv.tsv | awk -v cmd=from -v start_book="$saved_book" -v start_chapter="$saved_chapter" "$(get_data rsv.awk)" > "$continue_tmp"
+	run_reader "$continue_tmp"
+	continue_status=$?
+	rm -f "$continue_tmp"
+	exit "$continue_status"
 fi
 
 if [ $# -eq 0 ]; then
