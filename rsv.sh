@@ -161,12 +161,14 @@ read_reference() {
 		return 1
 	fi
 
-	run_reader "$read_tmp"
-
-	chapter_info=$(resolve_chapter_ref "$read_ref")
-	if [ -n "$chapter_info" ]; then
-		save_progress "$chapter_info"
-	fi
+	case "$read_ref" in
+		*/*|CCC*|ccc*)
+			${PAGER} < "$read_tmp"
+			;;
+		*)
+			run_reader "$read_tmp"
+			;;
+	esac
 
 	rm -f "$read_tmp"
 }
