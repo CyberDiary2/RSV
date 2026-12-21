@@ -12,7 +12,7 @@ Basically a clone of KJV bible on your terminal made by LukeSmith.xyz but using 
       -d [YYYY-MM-DD | day]
               Daily Bible + Catechism reading plan (default: today)
       --continue
-              continue from the chapter after your last saved reading
+              reopen the last chapter you read
       --progress
               show your saved reading position
       --reset-progress
@@ -43,7 +43,7 @@ Basically a clone of KJV bible on your terminal made by LukeSmith.xyz but using 
 
 ## Reading progress
 
-RSV can remember the last complete Bible chapter you read. When you display a whole chapter, the program saves that chapter as your most recent reading position. Progress is stored per Linux user in:
+RSV remembers the last complete Bible chapter you read. When you display a whole chapter, the program saves that chapter as your most recent reading position. `--continue` reopens that exact chapter; it does not advance to the following chapter. Progress is stored per Linux user in:
 
     ~/.local/share/rsv/progress
 
@@ -51,13 +51,13 @@ If the `XDG_DATA_HOME` environment variable is set, RSV uses
 `$XDG_DATA_HOME/rsv/progress` instead. The progress file is separate from
 the installed program, so it remains available after rebuilding or updating RSV.
 
-Continue with the chapter immediately after your saved chapter:
+Reopen the last chapter you read:
 
 ```bash
 ./rsv --continue
 ```
 
-Show the saved position and the next chapter:
+Show the saved position:
 
 ```bash
 ./rsv --progress
@@ -75,9 +75,7 @@ For example, reading a whole chapter saves the position:
 ./rsv John:3
 ```
 
-Then `./rsv --continue` opens John chapter 4. At the end of a book,
-continuation moves to the next book. At the end of the Bible, RSV reports
-that there is no next chapter.
+Then `./rsv --continue` opens John chapter 3 again, so you can resume where you left off.
 
 Only a whole-chapter reference (such as `John:3`) updates reading progress.
 Verse lookups, ranges, searches, Catechism lookups, and the daily reading
