@@ -58,15 +58,6 @@ show_help() {
 	exit 2
 }
 
-save_progress() {
-	progress_value=$1
-	progress_dir=$(dirname "$PROGRESS_FILE")
-	mkdir -p "$progress_dir" || return 1
-	progress_tmp="$PROGRESS_FILE.tmp.$"
-	printf '%s\n' "$progress_value" > "$progress_tmp" || return 1
-	mv "$progress_tmp" "$PROGRESS_FILE"
-}
-
 run_reader() {
 	reader_text=$1
 	reader_tmp=$(mktemp) || return 1
@@ -85,65 +76,6 @@ run_reader() {
 	reader_status=$?
 	rm -f "$reader_tmp" "$books_tmp"
 	return "$reader_status"
-}
-
-resolve_chapter_ref() {
-	get_data rsv.tsv | awk -F '\t' -v ref="$1" '
-	BEGIN {
-		parts_count = split(ref, parts, ":")
-		if (parts_count != 2 || parts[2] !~ /^[0-9]+$/) {
-			exit
-		}
-		query = tolower(parts[1])
-		gsub(/[[:space:]]/, "", query)
-		chapter = parts[2] + 0
-	}
-	{
-		book = tolower($1)
-		abbr = tolower($2)
-		gsub(/[[:space:]]/, "", book)
-		gsub(/[[:space:]]/, "", abbr)
-		if (query == book || query == abbr || index(book, query) == 1) {
-			if ($4 + 0 == chapter) {
-				found = $1
-			}
-		}
-	}
-	END {
-		if (found != "") {
-			printf "%s\t%d\n", found, chapter
-		}
-	}'
-}
-
-next_chapter() {
-	get_data rsv.tsv | awk -F '\t' -v saved_book="$1" -v saved_chapter="$2" '
-	function normalize(value) {
-		value = tolower(value)
-		gsub(/[[:space:]]/, "", value)
-		return value
-	}
-	{
-		key = $3 SUBSEP $4
-		if (!(key in seen)) {
-			seen[key] = 1
-			count++
-			books[count] = $1
-			book_numbers[count] = $3
-			chapters[count] = $4
-		}
-	}
-	END {
-		for (i = 1; i <= count; i++) {
-			if (normalize(books[i]) == normalize(saved_book) &&
-			    chapters[i] + 0 == saved_chapter + 0) {
-				if (i < count) {
-					printf "%s:%s\n", books[i + 1], chapters[i + 1]
-				}
-				exit
-			}
-		}
-	}'
 }
 
 read_reference() {
