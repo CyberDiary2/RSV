@@ -25,7 +25,7 @@ show_help() {
 	echo "  -d [YYYY-MM-DD | day]"
 	echo "          daily Bible + Catechism reading plan (default: today)"
 	echo "  --continue"
-	echo "          continue from the chapter after your last saved reading"
+	echo "          reopen the last chapter you read"
 	echo "  --progress"
 	echo "          show your saved reading position"
 	echo "  --reset-progress"
@@ -170,12 +170,8 @@ while [ $# -gt 0 ]; do
 		fi
 		saved_book=$(cut -f1 "$PROGRESS_FILE")
 		saved_chapter=$(cut -f2 "$PROGRESS_FILE")
-		next_ref=$(next_chapter "$saved_book" "$saved_chapter")
-		if [ -z "$next_ref" ]; then
-			echo "Your saved position is at the end of the Bible, or could not be found." >&2
-			exit 1
-		fi
-		set -- "$next_ref"
+		saved_ref="$saved_book:$saved_chapter"
+		set -- "$saved_ref"
 		break
 	elif [ "$1" = "--progress" ]; then
 		if [ ! -s "$PROGRESS_FILE" ]; then
@@ -184,13 +180,8 @@ while [ $# -gt 0 ]; do
 		fi
 		saved_book=$(cut -f1 "$PROGRESS_FILE")
 		saved_chapter=$(cut -f2 "$PROGRESS_FILE")
-		echo "Last completed reading: $saved_book $saved_chapter"
-		next_ref=$(next_chapter "$saved_book" "$saved_chapter")
-		if [ -n "$next_ref" ]; then
-			echo "Next chapter: $next_ref"
-		else
-			echo "Next chapter: none (end of Bible)"
-		fi
+		echo "Last read chapter: $saved_book $saved_chapter"
+		echo "Continue with: $saved_book:$saved_chapter"
 		exit 0
 	elif [ "$1" = "--reset-progress" ]; then
 		rm -f "$PROGRESS_FILE"
