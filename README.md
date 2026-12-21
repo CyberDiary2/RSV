@@ -11,6 +11,12 @@ Basically a clone of KJV bible on your terminal made by LukeSmith.xyz but using 
       -l      list books
       -d [YYYY-MM-DD | day]
               Daily Bible + Catechism reading plan (default: today)
+      --continue
+              continue from the chapter after your last saved reading
+      --progress
+              show your saved reading position
+      --reset-progress
+              clear your saved reading position
       -W      no line wrap
       -h      show help
 
@@ -34,6 +40,52 @@ Basically a clone of KJV bible on your terminal made by LukeSmith.xyz but using 
               All verses in a book that match a pattern
           <Book>:<Chapter>/<Search>
               All verses in a chapter of a book that match a pattern
+
+## Reading progress
+
+RSV can remember the last complete Bible chapter you read. When you display a whole chapter, the program saves that chapter as your most recent reading position. Progress is stored per Linux user in:
+
+    ~/.local/share/rsv/progress
+
+If the `XDG_DATA_HOME` environment variable is set, RSV uses
+`$XDG_DATA_HOME/rsv/progress` instead. The progress file is separate from
+the installed program, so it remains available after rebuilding or updating RSV.
+
+Continue with the chapter immediately after your saved chapter:
+
+```bash
+./rsv --continue
+```
+
+Show the saved position and the next chapter:
+
+```bash
+./rsv --progress
+```
+
+Clear the saved position:
+
+```bash
+./rsv --reset-progress
+```
+
+For example, reading a whole chapter saves the position:
+
+```bash
+./rsv John:3
+```
+
+Then `./rsv --continue` opens John chapter 4. At the end of a book,
+continuation moves to the next book. At the end of the Bible, RSV reports
+that there is no next chapter.
+
+Only a whole-chapter reference (such as `John:3`) updates reading progress.
+Verse lookups, ranges, searches, Catechism lookups, and the daily reading
+plan do not change the saved position. This keeps quick reference lookups
+from unexpectedly moving your place in a reading sequence.
+
+Progress is updated after the chapter has been displayed. It is not a
+synchronization service; each Linux user account has its own local progress.
 
 ## Examples
 
@@ -130,12 +182,13 @@ Install `rsv` by running:
 
 ```
 git clone https://github.com/CyberDiary2/RSV.git
-cd rsv
+cd RSV
 make
 sudo make install
 ```
 
 Or to build without installing:
+
 ```
 make
 ./rsv Genesis:1:1
