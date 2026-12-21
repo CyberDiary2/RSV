@@ -4,7 +4,6 @@ import curses
 import os
 import re
 import sys
-import textwrap
 
 VERSE = re.compile(r"^\s*(\d+):(\d+)\t")
 
