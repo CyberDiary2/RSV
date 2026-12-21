@@ -188,6 +188,10 @@ function processline() {
 	outputted_records++
 }
 
+cmd == "all" && cleanbook($1) != "ccc" && cleanbook($2) != "ccc" {
+	processline()
+}
+
 cmd == "from" && !started && cleanbook($1) == cleanbook(start_book) && $4 + 0 == start_chapter + 0 {
 	started = 1
 	processline()
