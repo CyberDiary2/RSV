@@ -194,6 +194,10 @@ cmd == "from" && !started && cleanbook($1) == cleanbook(start_book) && $4 + 0 ==
 	next
 }
 
+cmd == "from" && started && (cleanbook($1) == "ccc" || cleanbook($2) == "ccc") {
+	exit
+}
+
 cmd == "from" && started {
 	processline()
 }
