@@ -254,7 +254,7 @@ if [ "${continue_from:-}" = "1" ]; then
 	saved_book=$(cut -f1 "$PROGRESS_FILE")
 	saved_chapter=$(cut -f2 "$PROGRESS_FILE")
 	get_data rsv.tsv | awk -v cmd=from -v start_book="$saved_book" -v start_chapter="$saved_chapter" "$(get_data rsv.awk)" | ${PAGER}
-	exit ${PIPESTATUS:-0}
+	exit 0
 fi
 
 if [ $# -eq 0 ]; then
