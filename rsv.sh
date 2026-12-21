@@ -3,6 +3,7 @@
 # License: Public domain
 
 SELF="$0"
+PROGRESS_FILE="${XDG_DATA_HOME:-$HOME/.local/share}/rsv/progress"
 
 get_data() {
 	sed '1,/^#EOF$/d' < "$SELF" | tar xz -O "$1"
@@ -23,6 +24,12 @@ show_help() {
 	echo "  -l      list books"
 	echo "  -d [YYYY-MM-DD | day]"
 	echo "          daily Bible + Catechism reading plan (default: today)"
+	echo "  --continue"
+	echo "          continue from the chapter after your last saved reading"
+	echo "  --progress"
+	echo "          show your saved reading position"
+	echo "  --reset-progress"
+	echo "          clear your saved reading position"
 	echo "  -W      no line wrap"
 	echo "  -h      show help"
 	echo
@@ -49,6 +56,99 @@ show_help() {
 	exit 2
 }
 
+save_progress() {
+	progress_value=$1
+	progress_dir=$(dirname "$PROGRESS_FILE")
+	mkdir -p "$progress_dir" || return 1
+	progress_tmp="$PROGRESS_FILE.tmp.$$"
+	printf '%s\n' "$progress_value" > "$progress_tmp" || return 1
+	mv "$progress_tmp" "$PROGRESS_FILE"
+}
+
+resolve_chapter_ref() {
+	get_data rsv.tsv | awk -F '\t' -v ref="$1" '
+	BEGIN {
+		parts_count = split(ref, parts, ":")
+		if (parts_count != 2 || parts[2] !~ /^[0-9]+$/) {
+			exit
+		}
+		query = tolower(parts[1])
+		gsub(/[[:space:]]/, "", query)
+		chapter = parts[2] + 0
+	}
+	{
+		book = tolower($1)
+		abbr = tolower($2)
+		gsub(/[[:space:]]/, "", book)
+		gsub(/[[:space:]]/, "", abbr)
+		if (query == book || query == abbr || index(book, query) == 1) {
+			if ($4 + 0 == chapter) {
+				found = $1
+			}
+		}
+	}
+	END {
+		if (found != "") {
+			printf "%s\t%d\n", found, chapter
+		}
+	}'
+}
+
+next_chapter() {
+	get_data rsv.tsv | awk -F '\t' -v saved_book="$1" -v saved_chapter="$2" '
+	function normalize(value) {
+		value = tolower(value)
+		gsub(/[[:space:]]/, "", value)
+		return value
+	}
+	{
+		key = $3 SUBSEP $4
+		if (!(key in seen)) {
+			seen[key] = 1
+			count++
+			books[count] = $1
+			book_numbers[count] = $3
+			chapters[count] = $4
+		}
+	}
+	END {
+		for (i = 1; i <= count; i++) {
+			if (normalize(books[i]) == normalize(saved_book) &&
+			    chapters[i] + 0 == saved_chapter + 0) {
+				if (i < count) {
+					printf "%s:%s\n", books[i + 1], chapters[i + 1]
+				}
+				exit
+			}
+		}
+	}'
+}
+
+read_reference() {
+	read_ref=$1
+	read_tmp=$(mktemp) || {
+		echo "Unable to create a temporary file." >&2
+		return 1
+	}
+
+	get_data rsv.tsv | awk -v cmd=ref -v ref="$read_ref" "$(get_data rsv.awk)" > "$read_tmp"
+
+	if [ ! -s "$read_tmp" ] || grep -q '^Unknown reference:' "$read_tmp"; then
+		cat "$read_tmp" | ${PAGER}
+		rm -f "$read_tmp"
+		return 1
+	fi
+
+	cat "$read_tmp" | ${PAGER}
+
+	chapter_info=$(resolve_chapter_ref "$read_ref")
+	if [ -n "$chapter_info" ]; then
+		save_progress "$chapter_info"
+	fi
+
+	rm -f "$read_tmp"
+}
+
 while [ $# -gt 0 ]; do
 	isFlag=0
 	firstChar="${1%"${1#?}"}"
@@ -59,6 +159,43 @@ while [ $# -gt 0 ]; do
 	if [ "$1" = "--" ]; then
 		shift
 		break
+	elif [ "$1" = "--continue" ]; then
+		if [ $# -ne 1 ]; then
+			echo "--continue cannot be combined with another reference or flag." >&2
+			exit 2
+		fi
+		if [ ! -s "$PROGRESS_FILE" ]; then
+			echo "No saved reading progress. Read a chapter first, such as: rsv John:1" >&2
+			exit 1
+		fi
+		saved_book=$(cut -f1 "$PROGRESS_FILE")
+		saved_chapter=$(cut -f2 "$PROGRESS_FILE")
+		next_ref=$(next_chapter "$saved_book" "$saved_chapter")
+		if [ -z "$next_ref" ]; then
+			echo "Your saved position is at the end of the Bible, or could not be found." >&2
+			exit 1
+		fi
+		set -- "$next_ref"
+		break
+	elif [ "$1" = "--progress" ]; then
+		if [ ! -s "$PROGRESS_FILE" ]; then
+			echo "No saved reading progress yet."
+			exit 0
+		fi
+		saved_book=$(cut -f1 "$PROGRESS_FILE")
+		saved_chapter=$(cut -f2 "$PROGRESS_FILE")
+		echo "Last completed reading: $saved_book $saved_chapter"
+		next_ref=$(next_chapter "$saved_book" "$saved_chapter")
+		if [ -n "$next_ref" ]; then
+			echo "Next chapter: $next_ref"
+		else
+			echo "Next chapter: none (end of Bible)"
+		fi
+		exit 0
+	elif [ "$1" = "--reset-progress" ]; then
+		rm -f "$PROGRESS_FILE"
+		echo "Saved reading progress cleared."
+		exit 0
 	elif [ "$1" = "-l" ]; then
 		# List all book names with their abbreviations
 		get_data rsv.tsv | awk -v cmd=list "$(get_data rsv.awk)"
@@ -133,9 +270,9 @@ if [ $# -eq 0 ]; then
 		if ! read -r ref; then
 			break
 		fi
-		get_data rsv.tsv | awk -v cmd=ref -v ref="$ref" "$(get_data rsv.awk)" | ${PAGER}
+		read_reference "$ref"
 	done
 	exit 0
 fi
 
-get_data rsv.tsv | awk -v cmd=ref -v ref="$*" "$(get_data rsv.awk)" | ${PAGER}
+read_reference "$*"
